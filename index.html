@@ -1,0 +1,724 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Caw'd Order</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Poppins:wght@500;600;700&display=swap">
+<style>
+/* Layout: menu list with dotted price leaders on the left, sticky order slip on the right; queue board on a second tab. */
+:root {
+  --paper: #f6e3c4;
+  --card: #fbf0dc;
+  --ink: #1e1a16;
+  --muted: #6a5a46;
+  --gold: #b8801f;
+  --line: #c9b08a;
+  --ready: #2e7a4d;
+  --ready-bg: #d9ecd9;
+  --danger: #a63a2b;
+  --on-ink: #f6e3c4;
+  --font-display: "Bowlby One", "Arial Black", Impact, system-ui, sans-serif;
+  --font-body: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1c1814; --card: #272019; --ink: #f3e3c6; --muted: #bba88a; --gold: #dba843;
+    --line: #4a3f31; --ready: #7fd0a0; --ready-bg: #1f3a2b; --danger: #e5806f; --on-ink: #1c1814;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1c1814; --card: #272019; --ink: #f3e3c6; --muted: #bba88a; --gold: #dba843;
+  --line: #4a3f31; --ready: #7fd0a0; --ready-bg: #1f3a2b; --danger: #e5806f; --on-ink: #1c1814;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 20px 110px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; border-bottom: 3px double var(--gold); padding-bottom: 14px; }
+.brand small { display: block; font-weight: 700; font-size: 11px; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+.brand h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 7vw, 52px); letter-spacing: .06em; line-height: 1; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab { border: 2px solid var(--ink); background: transparent; padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.tab[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
+.conn { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 10px; min-height: 18px; }
+.conn i { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); display: inline-block; }
+.conn.ok i { background: var(--ready); }
+.conn.bad i { background: var(--danger); }
+
+.order-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; margin-top: 22px; align-items: start; }
+.cat { margin-bottom: 26px; }
+.cat h2 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 400; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; }
+.cat h2 span { font-family: var(--font-body); font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--muted); text-transform: none; margin-left: 8px; }
+.item { display: flex; align-items: center; gap: 10px; padding: 11px 0; }
+.item + .item { border-top: 0; }
+.item .name { font-weight: 700; text-transform: uppercase; font-size: 14px; letter-spacing: .02em; min-width: 0; }
+.tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--gold); color: #1e1a16; font-size: 10px; font-weight: 700; letter-spacing: .08em; vertical-align: 2px; }
+.leader { flex: 1; min-width: 12px; border-bottom: 2px dotted var(--line); align-self: flex-end; margin-bottom: 9px; }
+.price { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.add { position: relative; width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--ink); background: var(--ink); color: var(--on-ink); font-size: 24px; line-height: 1; display: grid; place-items: center; }
+.add:active { transform: scale(.94); }
+.badge { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--gold); color: #1e1a16; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.addons-note { color: var(--muted); font-size: 12.5px; margin: 0; }
+.soon { border: 2px dashed var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.soon b { text-transform: uppercase; font-size: 14px; }
+.stamp { font-family: var(--font-display); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; padding: 3px 10px; border-radius: 4px; background: var(--gold); color: #1e1a16; transform: rotate(-3deg); }
+
+.slip { position: sticky; top: 16px; background: var(--card); border: 2px solid var(--ink); border-radius: 14px; padding: 18px; display: grid; gap: 14px; }
+.slip h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: baseline; }
+.slip h2 small { font-family: var(--font-body); font-weight: 600; font-size: 12px; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.empty { color: var(--muted); margin: 0; padding: 18px 0; text-align: center; border-top: 1px dotted var(--line); border-bottom: 1px dotted var(--line); }
+.lines { display: grid; gap: 0; }
+.line { padding: 12px 0; border-top: 1px dotted var(--line); display: grid; gap: 8px; }
+.line:first-child { border-top: 0; }
+.line .l1 { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; text-transform: uppercase; font-size: 13px; }
+.line .l1 span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.line .l2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1.5px solid var(--line); background: transparent; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; min-height: 32px; }
+.chip[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1e1a16; }
+.step { display: inline-flex; align-items: center; border: 2px solid var(--ink); border-radius: 999px; overflow: hidden; }
+.step button { width: 34px; height: 32px; border: 0; background: transparent; font-size: 18px; font-weight: 700; }
+.step span { min-width: 26px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.field { display: grid; gap: 5px; }
+.field label, .field .lab { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.field input[type="text"], .field input[type="date"] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 2px solid var(--line); background: var(--paper); min-height: 44px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.seg button { border: 2px solid var(--line); background: transparent; border-radius: 8px; padding: 9px; font-weight: 600; min-height: 44px; }
+.seg button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+.total { display: flex; justify-content: space-between; align-items: baseline; border-top: 3px double var(--gold); padding-top: 12px; font-weight: 700; }
+.total strong { font-family: var(--font-display); font-weight: 400; font-size: 26px; font-variant-numeric: tabular-nums; }
+.go { width: 100%; border: 0; border-radius: 10px; background: var(--ink); color: var(--on-ink); padding: 14px; font-weight: 700; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; min-height: 50px; }
+.go[disabled] { opacity: .35; cursor: not-allowed; }
+.err { color: var(--danger); font-size: 13px; font-weight: 600; margin: 0; }
+.done-card { text-align: center; display: grid; gap: 10px; padding: 8px 0; }
+.done-card .lab { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.bignum { font-family: var(--font-display); font-size: 96px; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ghost { border: 2px solid var(--ink); background: transparent; border-radius: 10px; padding: 11px; font-weight: 700; min-height: 44px; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 22px 0 0; color: var(--muted); font-weight: 600; font-size: 13px; }
+.stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 16px; align-items: start; }
+.col h2 { margin: 0 0 12px; font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+.col h2 .count { font-family: var(--font-body); font-size: 12px; font-weight: 700; background: var(--ink); color: var(--on-ink); border-radius: 999px; padding: 2px 10px; }
+.col.ready h2 .count { background: var(--ready); color: #fff; }
+.tickets { display: grid; gap: 12px; }
+.ticket { background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; }
+.col.ready .ticket { border-color: var(--ready); background: var(--ready-bg); }
+.ticket .no { font-family: var(--font-display); font-size: 40px; line-height: 1; grid-row: span 3; font-variant-numeric: tabular-nums; }
+.ticket .meta { font-size: 12px; color: var(--muted); font-weight: 600; }
+.ticket ul { margin: 0; padding-left: 18px; font-size: 14px; font-weight: 600; }
+.ticket .acts { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 8px; }
+.ticket .acts .go { flex: 1; padding: 10px; min-height: 44px; font-size: 13px; }
+.ticket .acts .ghost { padding: 10px 14px; }
+.hint { color: var(--muted); margin: 0; padding: 22px 0; text-align: center; border: 2px dashed var(--line); border-radius: 12px; }
+details.past { margin-top: 26px; }
+details.past summary { cursor: pointer; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; }
+.past-list { display: grid; gap: 0; margin-top: 8px; }
+.past-row { display: flex; gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px dotted var(--line); flex-wrap: wrap; }
+.past-row b { font-family: var(--font-display); font-weight: 400; min-width: 44px; }
+.past-row span { color: var(--muted); font-size: 13px; }
+.past-row .sp { flex: 1; }
+.past-row button { border: 0; background: transparent; text-decoration: underline; font-size: 13px; font-weight: 600; color: var(--muted); padding: 6px; }
+
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: none; padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: var(--ink); color: var(--on-ink); }
+.bar button { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; background: transparent; color: inherit; font-weight: 700; min-height: 44px; }
+.bar strong { font-family: var(--font-display); font-weight: 400; font-size: 20px; }
+
+.notice { margin-top: 8px; padding: 8px 12px; border: 2px solid var(--gold); border-radius: 8px; font-weight: 600; font-size: 13px; }
+.rslip { background: #fff; color: #1e1a16; border: 1px dashed #9a8a72; padding: 14px 16px; font-family: "Courier New", ui-monospace, monospace; font-size: 12.5px; text-align: left; display: grid; gap: 3px; }
+.rhead { text-align: center; font-weight: 700; font-size: 20px; letter-spacing: .2em; }
+.rsub { text-align: center; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
+.rlabel { text-align: center; font-weight: 700; border: 1px solid #1e1a16; padding: 2px; margin: 4px 0; }
+.rno { text-align: center; font-size: 34px; font-weight: 700; line-height: 1.1; }
+.rmeta { text-align: center; }
+.rrule { border-top: 1px dashed #1e1a16; margin: 5px 0; }
+.rrow { display: flex; justify-content: space-between; gap: 8px; }
+.rrow span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.rtotal { font-weight: 700; font-size: 14px; }
+.del { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; font-weight: 600; }
+.linkbtn { border: 0; background: transparent; text-decoration: underline; color: var(--muted); font-size: 13px; font-weight: 600; padding: 6px 0; min-height: 32px; }
+.past-row .dangerbtn, .dangerbtn { border: 2px solid var(--danger); background: transparent; color: var(--danger); border-radius: 8px; padding: 5px 12px; font-size: 13px; font-weight: 700; min-height: 36px; text-decoration: none; }
+.delq { color: var(--danger); }
+.hist-ctl { display: flex; align-items: flex-end; gap: 8px; margin-top: 22px; }
+.hist-ctl .ghost { width: 44px; padding: 0; flex: none; }
+.hist-ctl .ghost[disabled] { opacity: .35; cursor: not-allowed; }
+.hist-ctl .field { flex: 1 1 160px; max-width: 240px; }
+.hrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; padding: 14px 0; border-top: 1px dotted var(--line); }
+.hno { font-family: var(--font-display); font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hbody ul { margin: 2px 0 0; padding-left: 18px; font-weight: 600; font-size: 14px; }
+.hbody .meta { font-size: 12px; color: var(--muted); font-weight: 600; }
+.hside { text-align: right; font-variant-numeric: tabular-nums; }
+.hside small { display: block; color: var(--muted); font-weight: 600; font-size: 12px; }
+#b-report, #h-report { margin-top: 12px; }
+#b-report:empty, #h-report:empty { margin: 0; }
+#b-report .ghost, #h-report .ghost { width: auto; padding: 10px 16px; }
+.sumtable { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+.sumtable th { text-align: left; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 6px 0; border-bottom: 2px solid var(--ink); }
+.sumtable td { padding: 7px 0; border-bottom: 1px dotted var(--line); font-variant-numeric: tabular-nums; }
+.sumtable th:nth-child(n+2), .sumtable td:nth-child(n+2) { text-align: right; padding-left: 12px; }
+.sumtable tfoot td { font-weight: 700; border-top: 2px solid var(--ink); border-bottom: 0; }
+@media (max-width: 900px) {
+  .order-grid { grid-template-columns: minmax(0, 1fr); }
+  .slip { position: static; }
+  .bar.show { display: block; }
+  .board { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+  .item .name { font-size: 13px; }
+  .bignum { font-size: 80px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><small>Burger &amp; Grill</small><h1>CAW'D</h1></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-pesan" aria-selected="true" data-view="pesan">Ambil order</button>
+      <button class="tab" role="tab" id="tab-giliran" aria-selected="false" data-view="giliran">Giliran</button>
+      <button class="tab" role="tab" id="tab-sejarah" aria-selected="false" data-view="sejarah">Sejarah</button>
+    </div>
+  </header>
+  <div class="conn" id="conn" role="status"><i></i><span id="conn-text">Menyambung…</span></div>
+  <div class="notice" id="notice" role="status" hidden></div>
+
+  <main id="view-pesan">
+    <div class="order-grid">
+      <section id="menu" aria-label="Menu"></section>
+      <aside class="slip" id="slip" aria-label="Order semasa"></aside>
+    </div>
+  </main>
+
+  <main id="view-giliran" hidden>
+    <p class="stats" id="stats"></p>
+    <div id="b-report"></div>
+    <div class="board">
+      <section class="col prep"><h2>Sedang disediakan <span class="count" id="c-prep">0</span></h2><div class="tickets" id="list-prep"></div></section>
+      <section class="col ready"><h2>Siap diambil <span class="count" id="c-ready">0</span></h2><div class="tickets" id="list-ready"></div></section>
+    </div>
+    <details class="past" id="past"><summary>Selesai hari ini (<span id="c-done">0</span>)</summary><div class="past-list" id="list-done"></div></details>
+  </main>
+
+  <main id="view-sejarah" hidden>
+    <div class="hist-ctl">
+      <button class="ghost" type="button" id="h-prev" aria-label="Hari sebelum">‹</button>
+      <div class="field"><label for="h-date">Tarikh</label><input id="h-date" type="date"></div>
+      <button class="ghost" type="button" id="h-next" aria-label="Hari seterusnya">›</button>
+    </div>
+    <p class="stats" id="h-stats"></p>
+    <div id="h-report"></div>
+    <div id="h-summary"></div>
+    <div class="past-list" id="h-list"></div>
+  </main>
+</div>
+<div class="bar" id="bar"><button type="button" id="bar-btn"><span id="bar-count">0 item</span><strong id="bar-total">RM 0.00</strong><span>Lihat order ›</span></button></div>
+
+<script>
+(function () {
+  "use strict";
+  // Harga dalam sen supaya jumlah tidak tersasar.
+  var MENU = [
+    { cat: "Beef", items: [
+      { id: "cb", n: "Classic Beef Burger", p: 450, pop: true },
+      { id: "sb", n: "Special Beef Burger", p: 550 },
+      { id: "db", n: "Double Beef Burger", p: 650 },
+      { id: "dsb", n: "Double Special Beef Burger", p: 750 } ] },
+    { cat: "Chicken", items: [
+      { id: "cc", n: "Classic Chicken Burger", p: 450, pop: true },
+      { id: "sc", n: "Special Chicken Burger", p: 550 },
+      { id: "dc", n: "Double Chicken Burger", p: 650 },
+      { id: "dsc", n: "Double Special Chicken Burger", p: 750 } ] },
+    { cat: "Eggs", items: [
+      { id: "ce", n: "Classic Egg Burger", p: 350, pop: true },
+      { id: "de", n: "Double Egg Burger", p: 400 },
+      { id: "te", n: "Triple Egg Burger", p: 450 } ] }
+  ];
+  var ADDONS = { cheese: { n: "Keju", p: 100 }, egg: { n: "Telur", p: 100 } };
+
+  var fmt = function (s) { return "RM " + (s / 100).toFixed(2); };
+  var pad = function (n, w) { return String(n).padStart(w, "0"); };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var dayKey = function () { var d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1, 2) + pad(d.getDate(), 2); };
+  var clock = function (t) { return new Date(t).toLocaleTimeString("ms-MY", { hour: "2-digit", minute: "2-digit", hour12: true }); };
+  var $ = function (id) { return document.getElementById(id); };
+  var h = function (tag, attrs) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v === false || v == null) return;
+      if (k === "class") e.className = v;
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      [].concat(arguments[i]).forEach(function (c) { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+    }
+    return e;
+  };
+
+  /* ---------- state ---------- */
+  var cart = [], seq = 0, orderType = "Bungkus", busy = false, lastOrder = null, formError = "";
+  var orders = [];
+  var db = null, mode = "connecting", unsub = null, subDay = null, loadTimer = null;
+  var TAB = "t" + Math.random().toString(36).slice(2, 10);
+  var memory = {}, dl = null, noticeTimer = null, confirmDel = null;
+  var histDay = null, histOrders = [], histLoading = false, histFail = false, histSeq = 0;
+
+  var unit = function (l) { return l.it.p + (l.cheese ? ADDONS.cheese.p : 0) + (l.egg ? ADDONS.egg.p : 0); };
+  var cartTotal = function () { return cart.reduce(function (s, l) { return s + unit(l) * l.q; }, 0); };
+  var cartCount = function () { return cart.reduce(function (s, l) { return s + l.q; }, 0); };
+
+  /* ---------- storage (db when granted, else this device only) ---------- */
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return memory[k] || null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { memory[k] = v; } }
+  function localLoad(day) { try { return JSON.parse(lsGet("cawd-orders-" + day) || "[]"); } catch (e) { return []; } }
+  function localSave(day, list) { lsSet("cawd-orders-" + day, JSON.stringify(list)); }
+
+  function setConn(kind, text) {
+    $("conn").className = "conn " + kind;
+    $("conn-text").textContent = text;
+  }
+
+  function startStore() {
+    if (unsub) { unsub(); unsub = null; }
+    clearTimeout(loadTimer);
+    subDay = dayKey();
+    if (mode === "db") {
+      setConn("", "Menyambung ke pangkalan data…");
+      loadTimer = setTimeout(function () { setConn("bad", "Sambungan perlahan. Senarai mungkin belum terkini."); }, 10000);
+      unsub = db.collection("orders").where("day", "==", subDay).orderBy("no").onSnapshot(function (snap) {
+        orders = snap.docs.map(function (d) { var o = Object.assign({}, d.data()); o.id = d.id; return o; });
+        if (!snap.metadata.fromCache) { clearTimeout(loadTimer); setConn("ok", "Dikongsi dengan semua peranti yang membuka laman ini"); }
+        renderBoard();
+      }, function (err) {
+        clearTimeout(loadTimer);
+        setConn("bad", "Tidak dapat membaca pesanan (" + (err && err.code ? err.code : "ralat") + ").");
+      });
+    } else {
+      orders = localLoad(subDay);
+      setConn("bad", "Mod peranti ini sahaja. Pesanan tidak dikongsi dengan peranti lain.");
+      renderBoard();
+    }
+  }
+
+  async function createOrder(payload) {
+    var day = dayKey();
+    if (mode !== "db") {
+      var list = localLoad(day);
+      var n = list.reduce(function (m, o) { return Math.max(m, o.no); }, 0) + 1;
+      var o = Object.assign({ id: day + "-" + pad(n, 4), no: n, day: day, status: "preparing", createdAt: Date.now() }, payload);
+      list.push(o); localSave(day, list);
+      if (subDay === day) { orders = list; renderBoard(); }
+      return o;
+    }
+    var cref = db.doc("counters/" + day);
+    for (var i = 0; i < 8; i++) {
+      var r = await cref.acquire({ holder: TAB, ttlMs: 2500 });
+      if (r.acquired) {
+        var s = await cref.get();
+        var num = ((s.exists && Number(s.data().last)) || 0) + 1;
+        await cref.set({ last: num });
+        var id = day + "-" + pad(num, 4);
+        var ord = Object.assign({}, payload, { no: num, day: day, status: "preparing", createdAt: Date.now() });
+        await db.doc("orders/" + id).set(ord);
+        ord.id = id;
+        return ord;
+      }
+      var wait = r.expiresAt ? Math.max(250, new Date(r.expiresAt).getTime() - Date.now()) : 500;
+      await sleep(wait + Math.random() * 300);
+    }
+    throw { code: "busy" };
+  }
+
+  async function setStatus(o, status) {
+    if (mode !== "db") {
+      var list = localLoad(o.day);
+      list.forEach(function (x) { if (x.id === o.id) x.status = status; });
+      localSave(o.day, list); orders = list; renderBoard(); return;
+    }
+    try { await db.doc("orders/" + o.id).update({ status: status }); }
+    catch (e) { setConn("bad", "Status tidak dapat dikemas kini. Cuba lagi."); }
+  }
+
+  /* ---------- menu ---------- */
+  var badges = {};
+  function buildMenu() {
+    var root = $("menu");
+    MENU.forEach(function (c) {
+      var sec = h("div", { class: "cat" }, h("h2", {}, c.cat));
+      c.items.forEach(function (it) {
+        var badge = h("span", { class: "badge", hidden: true });
+        badges[it.id] = badge;
+        sec.append(h("div", { class: "item" },
+          h("div", { class: "name" }, it.n, it.pop ? h("span", { class: "tag" }, "Laris") : null),
+          h("div", { class: "leader", "aria-hidden": "true" }),
+          h("div", { class: "price" }, fmt(it.p)),
+          h("button", { class: "add", type: "button", "aria-label": "Tambah " + it.n, onclick: function () { addItem(it); } }, "+", badge)));
+      });
+      root.append(sec);
+    });
+    root.append(h("div", { class: "cat" },
+      h("h2", {}, "Add-on", h("span", {}, "pilih pada setiap burger dalam order")),
+      h("div", { class: "item" }, h("div", { class: "name" }, "Cheese"), h("div", { class: "leader", "aria-hidden": "true" }), h("div", { class: "price" }, fmt(100))),
+      h("div", { class: "item" }, h("div", { class: "name" }, "Egg"), h("div", { class: "leader", "aria-hidden": "true" }), h("div", { class: "price" }, fmt(100)))));
+    root.append(h("div", { class: "cat" },
+      h("h2", {}, "Signature"),
+      h("div", { class: "soon" }, h("span", { class: "stamp" }, "Coming soon"), h("b", {}, "Tower Boomber"), h("span", { class: "addons-note" }, "Belum boleh dipesan."))));
+  }
+
+  /* ---------- cart ---------- */
+  function addItem(it) {
+    var l = cart.find(function (x) { return x.it.id === it.id && !x.cheese && !x.egg; });
+    if (l) l.q++; else cart.push({ k: ++seq, it: it, q: 1, cheese: false, egg: false });
+    lastOrder = null; formError = "";
+    renderCart();
+  }
+  function changeQty(l, d) {
+    l.q += d;
+    if (l.q <= 0) cart = cart.filter(function (x) { return x !== l; });
+    renderCart();
+  }
+
+  function renderCart() {
+    var slip = $("slip");
+    var count = cartCount(), total = cartTotal();
+    var bc = {};
+    cart.forEach(function (l) { bc[l.it.id] = (bc[l.it.id] || 0) + l.q; });
+    Object.keys(badges).forEach(function (id) { badges[id].hidden = !bc[id]; badges[id].textContent = bc[id] || ""; });
+    $("bar-count").textContent = count + (count === 1 ? " item" : " item");
+    $("bar-total").textContent = fmt(total);
+    $("bar").classList.toggle("show", count > 0 && !lastOrder && currentView() === "pesan");
+
+    var keepName = $("cust-name") ? $("cust-name").value : "";
+    var keepNote = $("cust-note") ? $("cust-note").value : "";
+    slip.replaceChildren();
+
+    if (lastOrder) {
+      slip.append(h("div", { class: "done-card" },
+        h("div", { class: "lab" }, "Nombor order"),
+        h("div", { class: "bignum" }, "#" + lastOrder.no),
+        h("div", {}, "Beritahu pelanggan: tunggu nombor ini dipanggil."),
+        h("div", { class: "price" }, "Jumlah " + fmt(lastOrder.total)),
+        dl ? h("button", { class: "go", type: "button", onclick: (function (o) { return function () { saveReceipt(o); }; })(lastOrder) }, "Cetak resit (2 salinan)") : null,
+        dl ? h("p", { class: "addons-note" }, "Fail resit akan disimpan. Buka fail itu dan dialog cetak keluar sendiri: satu helai untuk pelanggan, satu untuk kedai.") : null,
+        h("button", { class: "ghost", type: "button", onclick: function () { lastOrder = null; renderCart(); } }, "Order baru"),
+        slipEl(lastOrder, "SALINAN PELANGGAN")));
+      return;
+    }
+
+    slip.append(h("h2", {}, "Order semasa", h("small", {}, count ? count + " item" : "")));
+    if (!cart.length) {
+      slip.append(h("p", { class: "empty" }, "Belum ada item. Tekan + pada burger untuk mula."));
+    } else {
+      slip.append(h("div", { class: "lines" }, cart.map(function (l) {
+        return h("div", { class: "line" },
+          h("div", { class: "l1" }, h("span", {}, l.it.n), h("span", {}, fmt(unit(l) * l.q))),
+          h("div", { class: "l2" },
+            h("div", { class: "chips" },
+              h("button", { class: "chip", type: "button", "aria-pressed": String(l.cheese), onclick: function () { l.cheese = !l.cheese; renderCart(); } }, "+ Keju " + fmt(100)),
+              h("button", { class: "chip", type: "button", "aria-pressed": String(l.egg), onclick: function () { l.egg = !l.egg; renderCart(); } }, "+ Telur " + fmt(100))),
+            h("div", { class: "step" },
+              h("button", { type: "button", "aria-label": "Kurang", onclick: function () { changeQty(l, -1); } }, "−"),
+              h("span", {}, l.q),
+              h("button", { type: "button", "aria-label": "Tambah", onclick: function () { changeQty(l, 1); } }, "+"))));
+      })));
+    }
+
+    slip.append(
+      h("div", { class: "field" }, h("label", { for: "cust-name" }, "Nama pelanggan (pilihan)"),
+        h("input", { id: "cust-name", type: "text", autocomplete: "off", maxlength: "40", value: keepName })),
+      h("div", { class: "field" }, h("label", { for: "cust-note" }, "Nota (cth. tanpa timun)"),
+        h("input", { id: "cust-note", type: "text", autocomplete: "off", maxlength: "80", value: keepNote })),
+      h("div", { class: "total" }, h("span", {}, "Jumlah"), h("strong", {}, fmt(total))),
+      formError ? h("p", { class: "err", role: "alert" }, formError) : null,
+      h("button", { class: "go", id: "submit", type: "button", disabled: !cart.length || busy, onclick: submit }, busy ? "Menyimpan…" : "Hantar order"));
+  }
+
+  async function submit() {
+    if (busy || !cart.length) return;
+    busy = true; formError = ""; renderCart();
+    var payload = {
+      items: cart.map(function (l) { return { n: l.it.n, q: l.q, x: [l.cheese ? ADDONS.cheese.n : null, l.egg ? ADDONS.egg.n : null].filter(Boolean), p: unit(l) }; }),
+      total: cartTotal(),
+      name: ($("cust-name").value || "").trim(),
+      type: orderType,
+      note: ($("cust-note").value || "").trim()
+    };
+    try {
+      await dbReady;
+      lastOrder = await createOrder(payload);
+      cart = [];
+      busy = false; renderCart();
+    } catch (e) {
+      busy = false;
+      var c = e && e.code;
+      formError = c === "invalid_argument" ? "Akaun ini tiada kebenaran menyimpan order. Minta pemilik laman beri akses Contributor."
+        : c === "busy" ? "Sistem sibuk mengeluarkan nombor. Tekan Hantar order sekali lagi."
+        : "Order belum tersimpan. Semak sambungan dan cuba lagi.";
+      renderCart();
+    }
+  }
+
+  /* ---------- resit ---------- */
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function dateStr(t) { return new Date(t).toLocaleDateString("ms-MY", { day: "2-digit", month: "short", year: "numeric" }); }
+  function itemText(i) { return i.q + "× " + i.n + (i.x && i.x.length ? " + " + i.x.join(" + ") : ""); }
+  function notice(t) {
+    var n = $("notice"); n.textContent = t; n.hidden = false;
+    clearTimeout(noticeTimer); noticeTimer = setTimeout(function () { n.hidden = true; }, 6000);
+  }
+  function slipEl(o, label) {
+    return h("div", { class: "rslip" },
+      h("div", { class: "rhead" }, "CAW'D"), h("div", { class: "rsub" }, "Burger & Grill"),
+      h("div", { class: "rlabel" }, label),
+      h("div", { class: "rno" }, "#" + o.no),
+      h("div", { class: "rmeta" }, dateStr(o.createdAt) + " · " + clock(o.createdAt)),
+      h("div", { class: "rmeta" }, [o.type, o.name].filter(Boolean).join(" · ")),
+      h("div", { class: "rrule" }),
+      (o.items || []).map(function (i) { return h("div", { class: "rrow" }, h("span", {}, itemText(i)), h("span", {}, fmt(i.p * i.q))); }),
+      o.note ? h("div", { class: "rmeta" }, "Nota: " + o.note) : null,
+      h("div", { class: "rrule" }),
+      h("div", { class: "rrow rtotal" }, h("span", {}, "JUMLAH"), h("span", {}, fmt(o.total || 0))),
+      h("div", { class: "rmeta" }, "Terima kasih!"));
+  }
+  function receiptDoc(o) {
+    function copy(label, last) {
+      var rows = (o.items || []).map(function (i) { return '<div class="r"><span>' + esc(itemText(i)) + '</span><b>' + esc(fmt(i.p * i.q)) + '</b></div>'; }).join("");
+      return '<section class="c' + (last ? ' last' : '') + '"><div class="t">CAW\'D</div><div class="s">BURGER &amp; GRILL</div>' +
+        '<div class="l">' + esc(label) + '</div><div class="n">#' + esc(o.no) + '</div>' +
+        '<div class="m">' + esc(dateStr(o.createdAt) + " · " + clock(o.createdAt)) + '</div>' +
+        '<div class="m">' + esc([o.type, o.name].filter(Boolean).join(" · ")) + '</div><hr>' + rows +
+        (o.note ? '<div class="m">Nota: ' + esc(o.note) + '</div>' : '') + '<hr>' +
+        '<div class="r tot"><span>JUMLAH</span><b>' + esc(fmt(o.total || 0)) + '</b></div><div class="m">Terima kasih!</div></section>';
+    }
+    var css = "@page{size:80mm auto;margin:3mm}body{font-family:'Courier New',monospace;font-size:12px;color:#000;background:#fff;margin:0 auto;width:72mm}" +
+      ".c{padding:4px 0 10px;page-break-after:always}.c.last{page-break-after:auto}.t{font-size:22px;font-weight:700;text-align:center;letter-spacing:3px}" +
+      ".s{text-align:center;font-size:10px;letter-spacing:2px}.l{text-align:center;font-weight:700;margin:6px 0;border:1px solid #000;padding:2px}" +
+      ".n{text-align:center;font-size:40px;font-weight:700;line-height:1.1}.m{text-align:center}hr{border:0;border-top:1px dashed #000;margin:6px 0}" +
+      ".r{display:flex;justify-content:space-between;gap:8px}.tot{font-size:15px;font-weight:700}@media screen{body{padding:12px}}";
+    return '<!doctype html><html lang="ms"><head><meta charset="utf-8"><title>Resit #' + esc(o.no) + '</title><style>' + css + '</style></head><body>' +
+      copy("SALINAN PELANGGAN", false) + copy("SALINAN KEDAI", true) +
+      '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},300);});<\/script></body></html>';
+  }
+  function saveReceipt(o) {
+    if (!dl) return;
+    dl.save({ filename: "resit-" + o.day + "-" + pad(o.no, 3) + ".html", data: receiptDoc(o) })
+      .then(function () { notice("Resit #" + o.no + " disimpan. Buka fail itu untuk mencetak."); })
+      .catch(function (e) { if (e && e.code === "declined") return; notice("Resit tidak dapat disimpan di paparan ini."); });
+  }
+
+  /* ---------- padam order ---------- */
+  async function removeOrder(o) {
+    confirmDel = null;
+    if (mode !== "db") {
+      var list = localLoad(o.day).filter(function (x) { return x.id !== o.id; });
+      localSave(o.day, list); if (o.day === subDay) orders = list; renderBoard();
+      if (currentView() === "sejarah") loadHist();
+      notice("Order #" + o.no + " dipadam.");
+      return;
+    }
+    try { await db.doc("orders/" + o.id).delete(); notice("Order #" + o.no + " dipadam."); }
+    catch (e) { notice("Order #" + o.no + " tidak dapat dipadam. Cuba lagi."); }
+    renderBoard();
+    if (currentView() === "sejarah") loadHist();
+  }
+  function delControls(o) {
+    if (confirmDel === o.id) {
+      return [
+        h("span", { class: "delq" }, "Padam #" + o.no + "? Tidak boleh dikembalikan."),
+        h("button", { type: "button", class: "dangerbtn", onclick: function () { removeOrder(o); } }, "Ya, padam"),
+        h("button", { type: "button", class: "linkbtn", onclick: function () { confirmDel = null; renderBoard(); renderHist(); } }, "Batal")
+      ];
+    }
+    return [h("button", { type: "button", class: "linkbtn", onclick: function () { confirmDel = o.id; renderBoard(); renderHist(); } }, "Padam order")];
+  }
+
+  /* ---------- queue board ---------- */
+  function ticket(o, kind) {
+    var lines = (o.items || []).map(function (i) { return h("li", {}, i.q + "× " + i.n + (i.x && i.x.length ? " + " + i.x.join(" + ") : "")); });
+    var meta = [o.type, o.name, clock(o.createdAt)].filter(Boolean).join(" · ");
+    return h("div", { class: "ticket" },
+      h("div", { class: "no" }, "#" + o.no),
+      h("div", { class: "meta" }, meta),
+      h("ul", {}, lines),
+      o.note ? h("div", { class: "meta" }, "Nota: " + o.note) : null,
+      h("div", { class: "acts" },
+        dl ? h("button", { class: "ghost", type: "button", onclick: function () { saveReceipt(o); } }, "Resit") : null,
+        kind === "ready" ? h("button", { class: "ghost", type: "button", "aria-label": "Undur ke disediakan", onclick: function () { setStatus(o, "preparing"); } }, "‹") : null,
+        h("button", { class: "go", type: "button", onclick: function () { setStatus(o, kind === "prep" ? "ready" : "done"); } }, kind === "prep" ? "Tandakan siap" : "Sudah diambil")),
+      h("div", { class: "del" }, delControls(o)));
+  }
+
+  function renderBoard() {
+    var by = function (s) { return orders.filter(function (o) { return o.status === s; }); };
+    var prep = by("preparing"), ready = by("ready"), done = by("done").reverse();
+    var sum = orders.reduce(function (s, o) { return s + (o.total || 0); }, 0);
+    $("stats").replaceChildren(h("span", {}, "Order hari ini ", h("b", {}, orders.length)), h("span", {}, "Jualan ", h("b", {}, fmt(sum))));
+    var rb = reportBtn(subDay, orders);
+    if (rb) $("b-report").replaceChildren(rb); else $("b-report").replaceChildren();
+    $("c-prep").textContent = prep.length; $("c-ready").textContent = ready.length; $("c-done").textContent = done.length;
+    $("list-prep").replaceChildren.apply($("list-prep"), prep.length ? prep.map(function (o) { return ticket(o, "prep"); }) : [h("p", { class: "hint" }, orders.length ? "Tiada order sedang disediakan." : "Belum ada order hari ini. Order baharu akan muncul di sini.")]);
+    $("list-ready").replaceChildren.apply($("list-ready"), ready.length ? ready.map(function (o) { return ticket(o, "ready"); }) : [h("p", { class: "hint" }, "Tiada order yang menunggu diambil.")]);
+    $("list-done").replaceChildren.apply($("list-done"), done.map(function (o) {
+      return h("div", { class: "past-row" }, h("b", {}, "#" + o.no), h("span", {}, clock(o.createdAt) + (o.name ? " · " + o.name : "")), h("span", { class: "sp" }), h("span", {}, fmt(o.total || 0)),
+        h("button", { type: "button", onclick: function () { setStatus(o, "ready"); } }, "Buka semula"), delControls(o));
+    }));
+  }
+
+  /* ---------- laporan ---------- */
+  function summarize(list) {
+    var items = {}, ex = {}, total = 0;
+    list.forEach(function (o) {
+      total += o.total || 0;
+      (o.items || []).forEach(function (i) {
+        var xs = i.x || [];
+        var base = i.p - xs.length * ADDONS.cheese.p;
+        var r = items[i.n] || (items[i.n] = { q: 0, s: 0 });
+        r.q += i.q; r.s += base * i.q;
+        xs.forEach(function (x) { ex[x] = (ex[x] || 0) + i.q; });
+      });
+    });
+    var names = [];
+    MENU.forEach(function (c) { c.items.forEach(function (it) { if (items[it.n]) names.push(it.n); }); });
+    Object.keys(items).forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
+    return { items: items, ex: ex, names: names, total: total, count: list.length };
+  }
+  function summaryTable(list) {
+    var s = summarize(list), qty = 0;
+    var rows = s.names.map(function (n) { var r = s.items[n]; qty += r.q; return h("tr", {}, h("td", {}, n), h("td", {}, r.q), h("td", {}, fmt(r.s))); });
+    Object.keys(s.ex).forEach(function (x) { qty += s.ex[x]; rows.push(h("tr", {}, h("td", {}, "Tambah " + x), h("td", {}, s.ex[x]), h("td", {}, fmt(s.ex[x] * ADDONS.cheese.p)))); });
+    return h("div", { style: "overflow-x:auto" }, h("table", { class: "sumtable" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Item"), h("th", {}, "Qty"), h("th", {}, "Jualan"))),
+      h("tbody", {}, rows),
+      h("tfoot", {}, h("tr", {}, h("td", {}, "Jumlah diterima"), h("td", {}, qty), h("td", {}, fmt(s.total))))));
+  }
+  function reportDoc(day, list) {
+    var s = summarize(list), qty = 0;
+    var rows = s.names.map(function (n) { var r = s.items[n]; qty += r.q; return '<tr><td>' + esc(n) + '</td><td class="n">' + esc(r.q) + '</td><td class="n">' + esc(fmt(r.s)) + '</td></tr>'; }).join("");
+    Object.keys(s.ex).forEach(function (x) { qty += s.ex[x]; rows += '<tr><td>Tambah ' + esc(x) + '</td><td class="n">' + esc(s.ex[x]) + '</td><td class="n">' + esc(fmt(s.ex[x] * ADDONS.cheese.p)) + '</td></tr>'; });
+    var orderRows = list.map(function (o) {
+      return '<tr><td>#' + esc(o.no) + '</td><td>' + esc(clock(o.createdAt)) + '</td><td>' + esc(o.name || "-") + '</td><td>' + esc((o.items || []).map(itemText).join("; ")) + '</td><td class="n">' + esc(fmt(o.total || 0)) + '</td></tr>';
+    }).join("");
+    var avg = s.count ? Math.round(s.total / s.count) : 0;
+    var d = new Date(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6, 8));
+    var dateLong = d.toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    var css = "@page{size:A4;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#000;background:#fff;margin:0}h1{font-size:22px;margin:0}h2{font-size:14px;margin:22px 0 6px;text-transform:uppercase;letter-spacing:.06em}" +
+      ".sub{color:#444;margin:2px 0 14px}.sum{display:flex;gap:12px}.box{flex:1;border:2px solid #000;padding:10px 12px}.box b{display:block;font-size:22px;margin-top:4px}" +
+      "table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #bbb;vertical-align:top}th{border-bottom:2px solid #000;font-size:11px;text-transform:uppercase}" +
+      ".n{text-align:right;white-space:nowrap}tfoot td{font-weight:700;border-top:2px solid #000}@media screen{body{padding:16px;max-width:210mm;margin:0 auto}}";
+    return '<!doctype html><html lang="ms"><head><meta charset="utf-8"><title>Laporan jualan ' + esc(keyToIso(day)) + '</title><style>' + css + '</style></head><body>' +
+      '<h1>CAW\'D BURGER &amp; GRILL</h1><div class="sub">Laporan jualan · ' + esc(dateLong) + ' · Dijana ' + esc(dateStr(Date.now()) + " " + clock(Date.now())) + '</div>' +
+      '<div class="sum"><div class="box">Jumlah order<b>' + esc(s.count) + '</b></div><div class="box">Jumlah diterima<b>' + esc(fmt(s.total)) + '</b></div><div class="box">Purata setiap order<b>' + esc(fmt(avg)) + '</b></div></div>' +
+      '<h2>Ringkasan item</h2><table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Jualan</th></tr></thead><tbody>' + rows + '</tbody><tfoot><tr><td>Jumlah diterima</td><td class="n">' + esc(qty) + '</td><td class="n">' + esc(fmt(s.total)) + '</td></tr></tfoot></table>' +
+      '<h2>Senarai order</h2><table><thead><tr><th>No.</th><th>Masa</th><th>Nama</th><th>Item</th><th class="n">Jumlah</th></tr></thead><tbody>' + orderRows + '</tbody><tfoot><tr><td colspan="4">Jumlah diterima</td><td class="n">' + esc(fmt(s.total)) + '</td></tr></tfoot></table>' +
+      '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},300);});<\/script></body></html>';
+  }
+  function saveReport(day, list) {
+    if (!dl) return;
+    dl.save({ filename: "laporan-" + day + ".html", data: reportDoc(day, list) })
+      .then(function () { notice("Laporan disimpan. Buka fail itu untuk mencetak."); })
+      .catch(function (e) { if (e && e.code === "declined") return; notice("Laporan tidak dapat disimpan di paparan ini."); });
+  }
+  function reportBtn(day, list) {
+    if (!dl || !list.length) return null;
+    return h("button", { class: "ghost", type: "button", onclick: function () { saveReport(day, list); } }, "Simpan laporan jualan");
+  }
+
+  /* ---------- sejarah ---------- */
+  var keyToIso = function (k) { return k.slice(0, 4) + "-" + k.slice(4, 6) + "-" + k.slice(6, 8); };
+  var shiftDay = function (k, d) { var t = new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8) + d); return t.getFullYear() + pad(t.getMonth() + 1, 2) + pad(t.getDate(), 2); };
+  var STATUS = { preparing: "Disediakan", ready: "Siap", done: "Selesai" };
+
+  async function loadHist() {
+    var k = histDay, my = ++histSeq;
+    $("h-date").value = keyToIso(k);
+    $("h-date").max = keyToIso(dayKey());
+    $("h-next").disabled = k >= dayKey();
+    histLoading = true; histFail = false; renderHist();
+    var list = [];
+    try {
+      await dbReady;
+      if (mode === "db") {
+        var snap = await db.collection("orders").where("day", "==", k).orderBy("no").get();
+        list = snap.docs.map(function (d) { var o = Object.assign({}, d.data()); o.id = d.id; return o; });
+      } else { list = localLoad(k); }
+    } catch (e) { histFail = true; }
+    if (my !== histSeq) return;
+    histOrders = list; histLoading = false; renderHist();
+  }
+
+  function histRow(o) {
+    var lines = (o.items || []).map(function (i) { return h("li", {}, itemText(i)); });
+    return h("div", { class: "hrow" },
+      h("div", { class: "hno" }, "#" + o.no),
+      h("div", { class: "hbody" },
+        h("div", { class: "meta" }, [clock(o.createdAt), o.name, o.type].filter(Boolean).join(" · ")),
+        h("ul", {}, lines),
+        o.note ? h("div", { class: "meta" }, "Nota: " + o.note) : null),
+      h("div", { class: "hside" }, h("strong", {}, fmt(o.total || 0)), h("small", {}, STATUS[o.status] || "")),
+      h("div", { class: "del" },
+        dl ? h("button", { type: "button", class: "linkbtn", onclick: function () { saveReceipt(o); } }, "Resit") : null,
+        delControls(o)));
+  }
+
+  function renderHist() {
+    var list = $("h-list");
+    $("h-report").replaceChildren(); $("h-summary").replaceChildren();
+    if (histLoading) { $("h-stats").replaceChildren(); list.replaceChildren(h("p", { class: "hint" }, "Memuatkan order…")); return; }
+    if (histFail) { $("h-stats").replaceChildren(); list.replaceChildren(h("p", { class: "hint" }, "Order tarikh ini tidak dapat dibaca. Tukar tarikh atau cuba lagi.")); return; }
+    var sum = histOrders.reduce(function (s, o) { return s + (o.total || 0); }, 0);
+    $("h-stats").replaceChildren(h("span", {}, "Order ", h("b", {}, histOrders.length)), h("span", {}, "Jualan ", h("b", {}, fmt(sum))));
+    var hb = reportBtn(histDay, histOrders);
+    if (hb) $("h-report").replaceChildren(hb);
+    if (histOrders.length) $("h-summary").replaceChildren(summaryTable(histOrders));
+    list.replaceChildren.apply(list, histOrders.length ? histOrders.map(histRow) : [h("p", { class: "hint" }, "Tiada order pada tarikh ini.")]);
+  }
+
+  /* ---------- views ---------- */
+  function currentView() { return location.hash === "#giliran" ? "giliran" : location.hash === "#sejarah" ? "sejarah" : "pesan"; }
+  function showView() {
+    var v = currentView();
+    $("view-pesan").hidden = v !== "pesan";
+    $("view-giliran").hidden = v !== "giliran";
+    $("view-sejarah").hidden = v !== "sejarah";
+    if (v === "sejarah") { if (!histDay) histDay = shiftDay(dayKey(), -1); loadHist(); }
+    ["pesan", "giliran", "sejarah"].forEach(function (n) { $("tab-" + n).setAttribute("aria-selected", String(n === v)); });
+    $("bar").classList.toggle("show", v === "pesan" && cartCount() > 0 && !lastOrder);
+  }
+  document.querySelectorAll(".tab").forEach(function (b) {
+    b.addEventListener("click", function () { location.hash = b.getAttribute("data-view"); });
+  });
+  window.addEventListener("hashchange", showView);
+  $("h-date").addEventListener("change", function () {
+    if (!this.value) return;
+    var k = this.value.replace(/-/g, "");
+    histDay = k > dayKey() ? dayKey() : k;
+    loadHist();
+  });
+  $("h-prev").addEventListener("click", function () { histDay = shiftDay(histDay, -1); loadHist(); });
+  $("h-next").addEventListener("click", function () { if (histDay < dayKey()) { histDay = shiftDay(histDay, 1); loadHist(); } });
+  $("bar-btn").addEventListener("click", function () { $("slip").scrollIntoView({ behavior: "smooth", block: "start" }); });
+
+  /* ---------- boot ---------- */
+  var dbReady = (async function () {
+    try {
+      if (window.claude && window.claude.use) {
+        db = await window.claude.use("db");
+        try { dl = await window.claude.use("downloads"); } catch (e) { dl = null; }
+      }
+    } catch (e) { db = null; }
+    mode = db ? "db" : "local";
+    startStore();
+  })();
+
+  buildMenu(); renderCart(); renderBoard(); showView();
+  setInterval(function () { if (mode && mode !== "connecting" && dayKey() !== subDay) startStore(); }, 60000);
+})();
+</script>
+
+</body></html>
