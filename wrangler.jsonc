@@ -1,15 +1,8 @@
 {
   "name": "cawdburger",
   "main": "worker.js",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-12-03",
   "assets": {
-    "directory": "./",
-    "binding": "ASSETS"
-  },
-  "kv_namespaces": [
-    {
-      "binding": "CAWD_BURGER",
-      "id": "3231acdbfcc44c000000000000000000"
-    }
-  ]
+    "directory": "."
+  }
 }
